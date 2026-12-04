@@ -55,6 +55,7 @@
       "door_unlock": { "name": "车门解锁" },
       "door_lock": { "name": "车门上锁" },
       "open_trunk": { "name": "打开后备箱" },
+      "window_open": { "name": "下降车窗" },
       "window_close": { "name": "关闭车窗" },
       "find_car": { "name": "寻车" },
       "flash_lights": { "name": "闪灯" }
@@ -71,6 +72,12 @@
       "flash_lights": { "name": "闪灯" },
       "battery_heat": { "name": "电池加热" },
       "steering_wheel_heat": { "name": "方向盘加热" }
+    },
+    "select": {
+      "main_seat_heat": { "name": "主驾座椅加热", "state": { "off": "关闭", "low": "低档", "high": "高档" } },
+      "copilot_seat_heat": { "name": "副驾座椅加热", "state": { "off": "关闭", "low": "低档", "high": "高档" } },
+      "lr_seat_heat": { "name": "左后座椅加热", "state": { "off": "关闭", "low": "低档", "high": "高档" } },
+      "rr_seat_heat": { "name": "右后座椅加热", "state": { "off": "关闭", "low": "低档", "high": "高档" } }
     },
     "number": {
       "realtime_poll_interval": { "name": "遥测轮询间隔（小时，所有车辆）" },

@@ -66,6 +66,7 @@
       "door_unlock": { "name": "Door unlock" },
       "door_lock": { "name": "Door lock" },
       "open_trunk": { "name": "Open trunk" },
+      "window_open": { "name": "Open windows" },
       "window_close": { "name": "Close windows" },
       "find_car": { "name": "Find car" },
       "flash_lights": { "name": "Flash lights" },
@@ -83,6 +84,12 @@
       "flash_lights": { "name": "Flash lights" },
       "battery_heat": { "name": "Battery heating" },
       "steering_wheel_heat": { "name": "Steering wheel heating" }
+    },
+    "select": {
+      "main_seat_heat": { "name": "Driver seat heating", "state": { "off": "Off", "low": "Low", "high": "High" } },
+      "copilot_seat_heat": { "name": "Passenger seat heating", "state": { "off": "Off", "low": "Low", "high": "High" } },
+      "lr_seat_heat": { "name": "Rear left seat heating", "state": { "off": "Off", "low": "Low", "high": "High" } },
+      "rr_seat_heat": { "name": "Rear right seat heating", "state": { "off": "Off", "low": "Low", "high": "High" } }
     },
     "number": {
       "realtime_poll_interval": { "name": "Telemetry poll interval (all vehicles)" },

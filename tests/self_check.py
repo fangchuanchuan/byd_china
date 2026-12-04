@@ -48,9 +48,14 @@ from byd_china.pybyd_china.models.realtime import (
 )
 from byd_china.pybyd_china.models.vehicle import Vehicle
 from byd_china.remote import (
+    WINDOW_PARAM_HOLD,
+    WINDOW_PARAM_OPEN,
     build_battery_heat_params,
     build_seat_climate_params,
+    build_window_params,
     infer_hvac_mode,
+    seat_heat_command_level,
+    seat_heat_option,
     trunk_is_closed,
     windows_are_closed,
 )
@@ -197,6 +202,24 @@ def check_remote_helpers() -> None:
     assert params["mainHeat"] == SeatHeatVentState.OFF.to_command_level()
     assert params["copilotHeat"] == SeatHeatVentState.HIGH.to_command_level()
     assert params["steeringWheelHeatState"] == StearingWheelHeat.ON.to_command_level()
+
+    window_open = build_window_params(open_windows=True)
+    assert window_open["downWindowsZq"] == WINDOW_PARAM_OPEN
+    assert window_open["downWindowsYq"] == WINDOW_PARAM_OPEN
+    assert window_open["downWindowsZh"] == WINDOW_PARAM_OPEN
+    assert window_open["downWindowsYh"] == WINDOW_PARAM_OPEN
+    assert window_open["downWindowsTc"] == WINDOW_PARAM_HOLD
+    assert window_open["downWindowsZyl"] == WINDOW_PARAM_HOLD
+
+    seat_on = build_seat_climate_params(
+        hvac,
+        None,
+        seat_overrides={"mainHeat": seat_heat_command_level("high")},
+    )
+    assert seat_on["mainHeat"] == SeatHeatVentState.HIGH.to_command_level()
+    assert seat_on["copilotHeat"] == SeatHeatVentState.HIGH.to_command_level()
+    assert seat_heat_option(hvac, None, "main_seat_heat_state") == "off"
+    assert seat_heat_option(hvac, None, "copilot_seat_heat_state") == "high"
 
     assert infer_hvac_mode(False, 20, 25) == "off"
     assert infer_hvac_mode(True, 20, 25) == "heat"

@@ -21,6 +21,11 @@ SIDE_WINDOW_ATTRS: tuple[str, ...] = (
     "right_rear_window",
 )
 
+# DiLink DOWNWINDOW 取值：5=打开，2=关闭，0=不操作
+WINDOW_PARAM_OPEN = "5"
+WINDOW_PARAM_CLOSE = "2"
+WINDOW_PARAM_HOLD = "0"
+
 SEAT_PARAM_ATTRS: tuple[tuple[str, str], ...] = (
     ("main_seat_heat_state", "mainHeat"),
     ("main_seat_ventilation_state", "mainVentilation"),
@@ -31,6 +36,27 @@ SEAT_PARAM_ATTRS: tuple[tuple[str, str], ...] = (
     ("rr_seat_heat_state", "rrSeatHeatState"),
     ("rr_seat_ventilation_state", "rrSeatVentilationState"),
 )
+
+SEAT_HEAT_OPTION_OFF = "off"
+SEAT_HEAT_OPTION_LOW = "low"
+SEAT_HEAT_OPTION_HIGH = "high"
+SEAT_HEAT_OPTIONS: tuple[str, ...] = (
+    SEAT_HEAT_OPTION_OFF,
+    SEAT_HEAT_OPTION_LOW,
+    SEAT_HEAT_OPTION_HIGH,
+)
+
+_SEAT_STATE_TO_OPTION: dict[int, str] = {
+    int(SeatHeatVentState.OFF): SEAT_HEAT_OPTION_OFF,
+    int(SeatHeatVentState.LOW): SEAT_HEAT_OPTION_LOW,
+    int(SeatHeatVentState.HIGH): SEAT_HEAT_OPTION_HIGH,
+}
+
+_SEAT_OPTION_TO_COMMAND: dict[str, int] = {
+    SEAT_HEAT_OPTION_OFF: int(SeatHeatVentState.OFF.to_command_level()),
+    SEAT_HEAT_OPTION_LOW: int(SeatHeatVentState.LOW.to_command_level()),
+    SEAT_HEAT_OPTION_HIGH: int(SeatHeatVentState.HIGH.to_command_level()),
+}
 
 
 def _enum_int(value: Any) -> int | None:
@@ -71,6 +97,24 @@ def trunk_is_closed(realtime: Any | None) -> bool | None:
     if state == DoorOpenState.CLOSED or _enum_int(state) == int(DoorOpenState.CLOSED):
         return True
     return None
+
+
+def build_window_params(*, open_windows: bool, include_sunroof: bool = False) -> dict[str, str]:
+    """构造 DOWNWINDOW 的 controlParamsMap。
+
+    官方 App 开窗走 commandType=DOWNWINDOW，而不是 OPENWINDOW。
+    侧窗默认全开/全关；天窗和遮阳帘默认保持不变。
+    """
+    value = WINDOW_PARAM_OPEN if open_windows else WINDOW_PARAM_CLOSE
+    sunroof = value if include_sunroof else WINDOW_PARAM_HOLD
+    return {
+        "downWindowsZq": value,
+        "downWindowsYq": value,
+        "downWindowsZh": value,
+        "downWindowsYh": value,
+        "downWindowsTc": sunroof,
+        "downWindowsZyl": sunroof,
+    }
 
 
 def _pick_attr(hvac: Any | None, realtime: Any | None, attr: str) -> Any | None:
@@ -117,11 +161,32 @@ def _wheel_command_level(value: Any) -> int:
         return int(StearingWheelHeat.OFF.to_command_level())
 
 
+def seat_heat_option(
+    hvac: Any | None = None,
+    realtime: Any | None = None,
+    attr: str = "main_seat_heat_state",
+) -> str | None:
+    """把座椅加热状态映射成 off/low/high。"""
+    raw = _enum_int(_pick_attr(hvac, realtime, attr))
+    if raw is None:
+        return None
+    return _SEAT_STATE_TO_OPTION.get(raw)
+
+
+def seat_heat_command_level(option: str) -> int:
+    """把 HA 选项转成 VENTILATIONHEATING 指令档位。"""
+    try:
+        return _SEAT_OPTION_TO_COMMAND[option]
+    except KeyError as exc:
+        raise ValueError(f"Unsupported seat heat option: {option}") from exc
+
+
 def build_seat_climate_params(
     hvac: Any | None = None,
     realtime: Any | None = None,
     *,
     steering_on: bool | None = None,
+    seat_overrides: dict[str, int] | None = None,
 ) -> dict[str, Any]:
     """Build VENTILATIONHEATING controlParamsMap payload."""
     params: dict[str, Any] = {
@@ -138,6 +203,8 @@ def build_seat_climate_params(
         params["steeringWheelHeatState"] = _wheel_command_level(
             _pick_attr(hvac, realtime, "steering_wheel_heat_state")
         )
+    if seat_overrides:
+        params.update(seat_overrides)
     return params
 
 

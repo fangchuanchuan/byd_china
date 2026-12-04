@@ -392,6 +392,13 @@ class BydDataUpdateCoordinator(DataUpdateCoordinator[VehicleSnapshot | None]):
                         "timeChoice": "timeChoice",
                         "delayOffTime": "delayOffTime",
                         "mainSeatHeatState": "mainSeatHeatState",
+                        "mainSeatVentilationState": "mainSeatVentilationState",
+                        "copilotSeatHeatState": "copilotSeatHeatState",
+                        "copilotSeatVentilationState": "copilotSeatVentilationState",
+                        "lrSeatHeatState": "lrSeatHeatState",
+                        "lrSeatVentilationState": "lrSeatVentilationState",
+                        "rrSeatHeatState": "rrSeatHeatState",
+                        "rrSeatVentilationState": "rrSeatVentilationState",
                         "steeringWheelHeatState": "steeringWheelHeatState",
                     }
                     for src_key, dst_key in ac_field_map.items():

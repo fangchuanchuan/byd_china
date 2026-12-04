@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
@@ -16,6 +17,7 @@ from .climate import BYD_TEMP_OFFSET
 from .const import CONF_AC_TEMPERATURE, DEFAULT_AC_TEMPERATURE, DOMAIN
 from .coordinator import BydDataUpdateCoordinator
 from .entity import BydVehicleEntity
+from .remote import build_window_params
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -23,6 +25,7 @@ _LOGGER = logging.getLogger(__name__)
 @dataclass(frozen=True, kw_only=True)
 class BydButtonDescription(ButtonEntityDescription):
     command_type: str = ""
+    params_fn: Callable[[], dict[str, Any]] | None = None
 
 
 BUTTON_DESCRIPTIONS: tuple[BydButtonDescription, ...] = (
@@ -31,6 +34,12 @@ BUTTON_DESCRIPTIONS: tuple[BydButtonDescription, ...] = (
     BydButtonDescription(key="door_unlock", command_type="OPENDOOR", icon="mdi:lock-open"),
     BydButtonDescription(key="door_lock", command_type="LOCKDOOR", icon="mdi:lock"),
     BydButtonDescription(key="open_trunk", command_type="OPENTRUNK", icon="mdi:car-back"),
+    BydButtonDescription(
+        key="window_open",
+        command_type="DOWNWINDOW",
+        icon="mdi:window-open",
+        params_fn=lambda: build_window_params(open_windows=True),
+    ),
     BydButtonDescription(key="window_close", command_type="CLOSEWINDOW", icon="mdi:car-door"),
     BydButtonDescription(key="find_car", command_type="FINDCAR", icon="mdi:car"),
     BydButtonDescription(key="flash_lights", command_type="FLASHLIGHTNOWHISTLE", icon="mdi:car-light-high"),
@@ -84,6 +93,10 @@ class BydButton(BydVehicleEntity, ButtonEntity):
                 # keep its last-set value.
                 params = self._build_ac_on_params()
                 await self.coordinator.execute_control(command_type, params)
+            elif self.entity_description.params_fn is not None:
+                await self.coordinator.execute_control(
+                    command_type, self.entity_description.params_fn()
+                )
             else:
                 await self.coordinator.execute_control(command_type)
         except Exception as exc:

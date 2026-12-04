@@ -22,7 +22,7 @@ from .pybyd_china.models.vehicle import Vehicle
 from .const import DOMAIN
 from .coordinator import BydDataUpdateCoordinator
 from .entity import BydVehicleEntity
-from .remote import trunk_is_closed, windows_are_closed
+from .remote import build_window_params, trunk_is_closed, windows_are_closed
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -71,10 +71,15 @@ class _BydCover(BydVehicleEntity, CoverEntity):
         self._optimistic_until = _time.time() + _OPTIMISTIC_TTL
         self.async_write_ha_state()
 
-    async def _send(self, command_type: str, closed: bool) -> None:
+    async def _send(
+        self,
+        command_type: str,
+        closed: bool,
+        params: dict[str, Any] | None = None,
+    ) -> None:
         self._set_optimistic(closed)
         try:
-            await self.coordinator.execute_control(command_type)
+            await self.coordinator.execute_control(command_type, params)
         except Exception as exc:
             self._optimistic_closed = None
             self._optimistic_until = 0.0
@@ -83,10 +88,10 @@ class _BydCover(BydVehicleEntity, CoverEntity):
 
 
 class BydWindowsCover(_BydCover):
-    """All side windows as a single cover.
+    """四门侧窗合成一个 Cover。
 
-    Open sends OPENWINDOW (BYD vent / ajar, not full-drop).
-    Close sends CLOSEWINDOW.
+    下降（open）发送 DOWNWINDOW + 侧窗参数 5。
+    升起（close）继续使用官方快捷指令 CLOSEWINDOW。
     """
 
     _attr_translation_key = "windows"
@@ -110,7 +115,11 @@ class BydWindowsCover(_BydCover):
         return windows_are_closed(self._get_realtime())
 
     async def async_open_cover(self, **kwargs: Any) -> None:
-        await self._send("OPENWINDOW", closed=False)
+        await self._send(
+            "DOWNWINDOW",
+            closed=False,
+            params=build_window_params(open_windows=True),
+        )
 
     async def async_close_cover(self, **kwargs: Any) -> None:
         await self._send("CLOSEWINDOW", closed=True)
